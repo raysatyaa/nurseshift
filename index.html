@@ -148,7 +148,7 @@ const V={
 Dashboard(){const t=key(new Date(Date.now()-new Date().getTimezoneOffset()*6e4));
  const first=new Date(Date.UTC(2027,mon,1)),len=new Date(Date.UTC(2027,mon+1,0)).getUTCDate(),f=key(first);
  const cur=sel.slice(0,7)==f.slice(0,7)?sel:t.slice(0,7)==f.slice(0,7)?t:f;
- const ab=['Di','Iy','Qi','De','Ha'],who=(k,v)=>N.map((n,i)=>get(i,k)==v?i:-1).filter(i=>i>=0);
+ const ab=N.map(n=>n.replace(/^(Teh|A) /,'').slice(0,2)),who=(k,v)=>N.map((n,i)=>get(i,k)==v?i:-1).filter(i=>i>=0);
  const half=v=>`<div class="${v}"><p>${T[v]}</p>${who(cur,v).map(i=>`<b>${N[i]}</b><small>${R[i]}</small>`).join('')||'-'}</div>`;
  const off=N.map((n,i)=>'PM'.includes(get(i,cur))?'':`${n} (${T[get(i,cur)].toLowerCase()})`).filter(x=>x).join(', ');
  let c=['Sen','Sel','Rab','Kam','Jum','Sab','Min'].map(d=>`<b>${d}</b>`).join('')+'<i></i>'.repeat((first.getUTCDay()+6)%7);
@@ -167,7 +167,7 @@ Rekap(){const first=new Date(Date.UTC(2027,mon,1)),len=new Date(Date.UTC(2027,mo
 'Utang dinas'(){return (me>=0?'':`<h2>Catat bantuan dinas</h2><div class="box form"><label>Yang dibantu <select id="from">${opt()}</select></label><label>Pengganti <select id="to">${opt()}</select></label><input type="date" id="hd" aria-label="Tanggal">${btn('help()','Catat',1)}</div>`)+`<h2>Daftar utang dan piutang</h2>`+list(debts(),'Belum ada utang dinas. Admin mencatatnya saat ada penggantian.')}};
 function render(){
 
- $('nav').innerHTML=Object.keys(V).map(p=>btn(`page='${p}';render()`,p,p==page)).join('');
+ $('nav').innerHTML=Object.keys(V).filter(p=>p!='Pegawai'||me<0).map(p=>btn(`page='${p}';render()`,p,p==page)).join('');
  $('out').innerHTML=me<0?btn('logout()','Keluar'):'';
  $('nav').hidden=login;
  $('app').innerHTML=login?`<h2>Login admin</h2><div class="box form"><input id="u" placeholder="Username" aria-label="Username" autocomplete="username"><input id="pw" type="password" placeholder="Password" aria-label="Password" autocomplete="current-password">${S.pw?'':'<input id="new" type="password" placeholder="Password baru (min. 6)" aria-label="Password baru">'}${btn('signin()','Masuk',1)}${btn("login=false;$('who').value=me;render()",'Batal')}</div>`:V[page]()}
@@ -175,10 +175,14 @@ function render(){
 <script>
 const sb=supabase.createClient('https://akeuirpyfwjzbutjlcdv.supabase.co','sb_publishable_UuTJjtWAQuEp4Lu2ji53cg_RjYWOg7f');
 let ver=0;me=null;
+const asal=N.map((n,i)=>[n,R[i]]),bersih=t=>String(t).replace(/[<>&"'`]/g,'').trim().slice(0,30);
+const pakaiPegawai=()=>asal.forEach((a,i)=>{const p=(S.staff||asal)[i];N[i]=bersih(p[0])||a[0];R[i]=bersih(p[1])||a[1]});
+V.Pegawai=()=>`<h2>Data pegawai</h2><div class="box">${N.map((n,i)=>`<div class="row"><input id="n${i}" value="${n}" aria-label="Nama"><input id="r${i}" value="${R[i]}" aria-label="Profesi"></div>`).join('')}<div class="form">${btn('simpanPegawai()','Simpan perubahan',1)}</div></div><p class="mu">Username login tidak ikut berubah. Aturan wajib Selasa dan Kamis tetap berlaku untuk pegawai di baris kelima.</p>`;
+function simpanPegawai(){if(me>=0)return;S.staff=N.map((n,i)=>[bersih($('n'+i).value)||n,bersih($('r'+i).value)||R[i]]);pakaiPegawai();done('Data pegawai diperbarui.')}
 async function load(){
  const {data,error}=await sb.from('app').select('data,ver').eq('id',1).single();
  if(error)return say('Gagal memuat data: '+error.message);
- if(data.ver!==ver){ver=data.ver;S=data.data;draft=null;render()}}
+ if(data.ver!==ver){ver=data.ver;S=data.data;pakaiPegawai();draft=null;render()}}
 done=async t=>{
  S.log.unshift(t);S.log=S.log.slice(0,100);
  const {data,error}=await sb.from('app').update({data:S,ver:ver+1}).eq('id',1).eq('ver',ver).select('ver');
@@ -205,14 +209,14 @@ render=()=>{
  $('nav').hidden=me===null;
  $('out').innerHTML=me===null?'':`<p class="mu">${me<0?'Admin':N[me]}</p>${btn('newpass()','Ganti password')} ${btn('logout()','Keluar')}`;
  if(me===null)return $('app').innerHTML=`<h2>Masuk</h2><div class="box form"><input id="u" placeholder="Username" aria-label="Username" autocapitalize="none"><input id="pw" type="password" placeholder="Password" aria-label="Password">${btn('signin()','Masuk',1)}</div>`;
- $('nav').innerHTML=Object.keys(V).map(p=>btn(`page='${p}';render()`,p,p==page)).join('');
+ $('nav').innerHTML=Object.keys(V).filter(p=>p!='Pegawai'||me<0).map(p=>btn(`page='${p}';render()`,p,p==page)).join('');
  $('app').innerHTML=V[page]()};
 async function enter(){
  const {data:{user}}=await sb.auth.getUser();
  if(!user)return render();
  const {data}=await sb.from('staff').select('idx').eq('uid',user.id).single();
  if(!data){await sb.auth.signOut();return say('Akun ini belum didaftarkan.')}
- me=data.idx;ver=0;await load();render()}
+ me=data.idx;page='Dashboard';ver=0;await load();render()}
 signin=async()=>{
  const {error}=await sb.auth.signInWithPassword({email:$('u').value.trim().toLowerCase()+'@nurseshift.app',password:$('pw').value});
  if(error)return say('Username atau password salah.');
