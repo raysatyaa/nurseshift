@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>NurseShift Management</title>
+<meta name="claude:search" content="Aplikasi web jadwal dinas perawat dengan data contoh. Pengguna bisa mengatur jadwal bulanan, mengajukan tukar dinas, dan mencatat utang dinas. Tampilan hijau tua yang bersih, seperti roster shift klinik.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;700;800&display=swap">
+<style>
+:root{--bg:#F7F8F6;--sf:#fff;--tx:#202B28;--mu:#5F6B66;--bd:#E6EAE7;--pr:#173B35;--on:#fff;--soft:#DCEBE5;--P:#DCE8F5;--M:#E5DFF0;--L:#DFF0E2;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 0}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#101614;--sf:#18211E;--tx:#E7EEEB;--mu:#9BAAA4;--bd:#2A3531;--pr:#8FC7B7;--on:#0E1C18;--soft:#23352F;--P:#1F3550;--M:#3A3058;--L:#1F3D29}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#101614;--sf:#18211E;--tx:#E7EEEB;--mu:#9BAAA4;--bd:#2A3531;--pr:#8FC7B7;--on:#0E1C18;--soft:#23352F;--P:#1F3550;--M:#3A3058;--L:#1F3D29}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.5 Manrope,sans-serif;display:grid;grid-template-columns:230px minmax(0,1fr);min-height:100vh}
+aside{background:var(--sf);border-right:1px solid var(--bd);padding:28px 16px;display:flex;flex-direction:column;gap:24px}
+h1{font-size:22px;margin:0 8px;color:var(--pr)}h2{font-size:20px;margin:32px 0 14px}main{padding:8px 40px 80px;max-width:1040px}
+nav{display:flex;flex-direction:column;gap:4px}
+button,select,input{font:inherit;min-height:44px;padding:8px 16px;border-radius:10px;border:1px solid var(--bd);background:var(--sf);color:var(--tx)}
+button{cursor:pointer;font-weight:700}button.on{background:var(--pr);color:var(--on);border-color:var(--pr)}
+nav button{border:0;text-align:left;color:var(--mu)}nav button.on{background:var(--soft);color:var(--tx)}
+:focus-visible{outline:3px solid var(--pr);outline-offset:2px}
+aside select{width:100%;margin-top:4px}
+.box{background:var(--sf);border:1px solid var(--bd);border-radius:14px;overflow-x:auto}
+.row{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center;padding:14px 20px}.row+.row{border-top:1px solid var(--bd)}
+table{width:100%;border-collapse:collapse}th,td{padding:12px;border-bottom:1px solid var(--bd);text-align:left;white-space:nowrap}
+.c{display:inline-block;min-width:74px;text-align:center;border-radius:20px;padding:4px 10px;font-weight:700;font-size:13px}
+td button{min-height:32px;padding:0;border:0;background:none}
+.P{background:var(--P)}.M{background:var(--M)}.L{background:var(--L)}
+.form{display:flex;flex-wrap:wrap;gap:12px;padding:20px}.mu{color:var(--mu)}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:14px}.duo>div{border-radius:18px;padding:20px 24px}
+.duo b{display:block;font-size:22px;line-height:1.5}.duo p{margin:0 0 8px;font-weight:700}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.cal>b{text-align:center;color:var(--mu);font-size:13px}
+.cal button{display:flex;flex-direction:column;gap:5px;align-items:flex-start;min-height:92px;padding:8px}
+.cal button.sel{border:2px solid var(--pr);background:var(--soft)}
+.cal div{display:flex;flex-wrap:wrap;gap:3px}.cal span{border-radius:5px;padding:0 5px;font-size:12px}
+#msg{position:fixed;left:16px;right:16px;bottom:90px;margin:auto;max-width:460px;padding:12px 16px;border-radius:10px;background:var(--pr);color:var(--on)}#msg:empty{display:none}
+@media(max-width:760px){body{display:block}aside{border:0;padding:14px;gap:10px}main{padding:0 12px calc(110px + env(safe-area-inset-bottom,0px))}
+nav{position:fixed;left:0;right:0;bottom:0;flex-direction:row;background:var(--sf);border-top:1px solid var(--bd);padding:6px 6px calc(6px + env(safe-area-inset-bottom,0px));z-index:2}
+nav button{flex:1;text-align:center;padding:4px 2px;font-size:11px}.duo{gap:8px}.duo>div{padding:14px}.duo b{font-size:18px}
+.cal{gap:3px}.cal button{padding:3px;min-height:78px;border-radius:8px}.cal span{font-size:10px;padding:0 2px}th,td{padding:8px}}
+</style></head><body>
+<aside><h1>NurseShift</h1><nav id="nav"></nav><div><label class="mu">Masuk sebagai <select id="who"></select></label> <span id="out"></span></div></aside>
+<main id="app"></main><div id="msg" role="status"></div>
+<script>
+const N=['Teh Dini','A Iyong','Teh Qifa','A Dennis','Teh Hasna'],R=['Perawat','Perawat','Bidan','Perawat','Apoteker'],K=['-','P','M','L'],T={'-':'Kosong',P:'Pagi',M:'Malam',L:'Lepas'};
+let S={s:{},x:[],d:[],log:[]},me=0,sel='',draft=null,login=false,np=2,nm=1,page='Dashboard',mon=0;
+try{const o=JSON.parse(localStorage.getItem('ns1'));if(o&&o.pw)S.pw=o.pw;S=JSON.parse(localStorage.getItem('ns2'))||S}catch(e){}
+const $=i=>document.getElementById(i),key=d=>d.toISOString().slice(0,10);
+const add=(k,n)=>{const d=new Date(k);d.setUTCDate(d.getUTCDate()+n);return key(d)};
+const fmt=k=>new Date(k).toLocaleDateString('id-ID',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'});
+const esc=t=>t.replace(/[<>&"]/g,c=>'&#'+c.charCodeAt(0)+';');
+const get=(i,k)=>S.s[i+k]||'-';
+const selasaKamis=k=>[2,4].includes(new Date(k).getUTCDay());
+function gen(m,rnd){
+ const first=key(new Date(Date.UTC(2027,m,1))),len=new Date(Date.UTC(2027,m+1,0)).getUTCDate(),days=[];
+ const streak=N.map((n,i)=>get(i,add(first,-1))!='M'?0:get(i,add(first,-2))=='M'?2:1),tot=[0,0,0,0,0],night=[0,0,0,0,0];
+ let steps=0;
+ function go(x,st){
+  if(x==len)return true;
+  if(++steps>20000)return false;
+  const k=add(first,x),opts=[];
+  for(let off=0;off<5;off++){
+   if(off==4&&selasaKamis(k))continue;
+   const on=[0,1,2,3,4].filter(i=>i!=off);
+   for(let a=0;a<4;a++)for(let b=a+1;b<4;b++){
+    const M=[on[a],on[b]],P=on.filter(i=>!M.includes(i));
+    if(M.includes(4)&&st[4]==1&&selasaKamis(add(k,1)))continue;
+    if(M.includes(4)&&!st[4]&&M.some(i=>st[i])&&selasaKamis(add(k,2)))continue;
+    if(P.some(i=>st[i])||M.some(i=>st[i]>1)||M.filter(i=>st[i]==1).length>1)continue;
+    const score=M.reduce((s,i)=>s+night[i]*2+tot[i],0)+P.reduce((s,i)=>s+tot[i],0)+(st[off]?0:4)-tot[off]*2+rnd()*5;
+    opts.push({off,M,P,score})}}
+  for(const o of opts.sort((a,b)=>a.score-b.score)){
+   const day=[0,1,2,3,4].map(i=>o.M.includes(i)?'M':o.P.includes(i)?'P':st[i]?'L':'-');
+   day.forEach((v,i)=>{if(v=='P'||v=='M')tot[i]++;if(v=='M')night[i]++});days[x]=day;
+   if(go(x+1,day.map((v,i)=>v=='M'?st[i]+1:0)))return true;
+   day.forEach((v,i)=>{if(v=='P'||v=='M')tot[i]--;if(v=='M')night[i]--});
+   if(steps>20000)break}
+  return false}
+ if(!go(0,streak))return null;
+ const d={};days.forEach((day,x)=>day.forEach((v,i)=>d[i+add(first,x)]=v));return d}
+function ensure(m){
+ if(S.s[0+key(new Date(Date.UTC(2027,m,1)))])return;
+ let z=m+100;const d=gen(m,()=>(z=(z*9301+49297)%233280)/233280);if(d)Object.assign(S.s,d)}
+const set=(i,k,v)=>S.s[i+k]=v;
+const chip=v=>`<span class="c ${v}">${T[v]}</span>`;
+function say(t){$('msg').textContent=t;clearTimeout(say.t);say.t=setTimeout(()=>$('msg').textContent='',4500)}
+function done(t){S.log.unshift(t);try{localStorage.setItem('ns2',JSON.stringify(S))}catch(e){}render();say(t)}
+function warn(i,k){return (get(i,k)=='M'&&get(i,add(k,1))=='P'||get(i,k)=='P'&&get(i,add(k,-1))=='M'?` Peringatan: ${N[i]} dinas pagi setelah malam.`:'')+(selasaKamis(k)&&!'PM'.includes(get(4,k))?' Peringatan: Apoteker tidak dinas di hari Selasa/Kamis.':'')}
+const opt=()=>N.map((n,i)=>i==me?'':`<option value="${i}">${n}</option>`).join('');
+const list=(a,empty)=>`<div class="box">${a.join('')||`<div class="row mu">${empty}</div>`}</div>`;
+const row=(a,b='')=>`<div class="row"><span>${a}</span><span>${b}</span></div>`;
+const btn=(a,l,on)=>`<button class="${on?'on':''}" onclick="${a}">${l}</button>`;
+const ST=['Menunggu rekan','Menunggu admin','Disetujui','Ditolak'];
+function acts(type,q,i,other){
+ if(q.st==0&&me==other||q.st==1&&me<0)return btn(`act('${type}',${i},1)`,'Setujui',1)+' '+btn(`act('${type}',${i},0)`,'Tolak');
+ return ''}
+function act(type,i,ok){
+ const q=S[type][i];
+ if(!ok){q.st=type=='d'?-1:3;delete q.pay;return done('Permintaan ditolak.')}
+ if(q.st==0){q.st=1;return done('Disetujui rekan. Menunggu admin.')}
+ if(type=='x'){
+  const days=[...new Set([q.d1,q.d2])];
+  if(days.map(k=>get(q.a,k)+get(q.b,k)).join()!=q.snap)return say('Jadwal sudah berubah. Tolak lalu ajukan ulang.');
+  days.forEach(k=>{const v=get(q.a,k);set(q.a,k,get(q.b,k));set(q.b,k,v)});
+  q.st=2;return done('Tukar dinas disetujui.'+days.map(k=>warn(q.a,k)+warn(q.b,k)).join(''))}
+ if(get(q.to,q.pay)!=q.sh2||!'-L'.includes(get(q.from,q.pay)))return say('Jadwal sudah berubah. Tolak lalu ajukan ulang.');
+ set(q.from,q.pay,q.sh2);set(q.to,q.pay,'-');q.st=2;done('Utang dinas selesai.'+warn(q.from,q.pay))}
+function swap(){
+ const b=+$('b').value,d1=$('d1').value,d2=$('d2').value;
+ if(!d1||!d2)return say('Isi kedua tanggal.');
+ if(get(me,d1)==get(b,d1))return say('Shift kalian di tanggal pertama sama, tidak ada yang ditukar.');
+ const days=[...new Set([d1,d2])];
+ S.x.push({a:me,b,d1,d2,why:$('why').value,st:0,snap:days.map(k=>get(me,k)+get(b,k)).join()});done('Permintaan tukar dikirim.')}
+function help(){
+ if(me>=0)return;
+ const to=+$('to').value,from=+$('from').value,k=$('hd').value,sh=get(from,k);
+ if(to==from||!k)return say('Pilih dua perawat berbeda dan tanggalnya.');
+ if(sh!='P'&&sh!='M')return say(N[from]+' tidak dinas pada tanggal itu.');
+ if(!'-L'.includes(get(to,k)))return say(N[to]+' sudah dinas pada tanggal itu.');
+ set(to,k,sh);set(from,k,'-');S.d.push({from,to,k,sh,st:-1});done('Bantuan dinas dicatat.'+warn(to,k))}
+function pay(i){
+ const q=S.d[i],k=$('p'+i).value,sh=k&&get(q.to,k);
+ if(sh!='P'&&sh!='M')return say('Pilih tanggal saat '+N[q.to]+' dinas.');
+ if(!'-L'.includes(get(q.from,k)))return say('Anda sudah dinas pada tanggal itu.');
+ Object.assign(q,{pay:k,sh2:sh,st:0});done('Penggantian diajukan.')}
+const val=(i,k)=>draft&&draft[i+k]||get(i,k);
+function cycle(i,k){if(me>=0)return;const v=K[(K.indexOf(val(i,k))+1)%4];if(draft&&draft[i+k]){draft[i+k]=v;return render()}set(i,k,v);done(`${N[i]}, ${fmt(k)}: ${T[v]}.`+warn(i,k))}
+function roll(){
+ if(me>=0)return;
+ const d=gen(mon,Math.random);
+ if(!d)return say('Belum menemukan susunan yang sesuai aturan. Coba acak lagi.');
+ draft=d;render()}
+function apply(){if(me>=0||!draft)return;S.prev={...S.s};Object.assign(S.s,draft);draft=null;done('Jadwal hasil acak diterbitkan.')}
+function undo(){if(me>=0||!S.prev)return;S.s=S.prev;delete S.prev;done('Jadwal sebelumnya dikembalikan.')}
+const hash=async t=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t)))].map(b=>b.toString(16).padStart(2,'0')).join('');
+let fails=0,lock=0;
+async function signin(){
+ if(Date.now()<lock)return say('Terlalu banyak percobaan. Tunggu 30 detik.');
+ const u=$('u').value.trim(),pw=$('pw').value,first=!S.pw;
+ if(u!='admin'||(first?pw!='1234':await hash(pw)!=S.pw)){if(++fails>=5){lock=Date.now()+3e4;fails=0}return say('Username atau password salah.')}
+ if(first){const n=$('new').value;if(n.length<6||n=='123456')return say('Buat password baru minimal 6 karakter.');S.pw=await hash(n)}
+ fails=0;me=-1;login=false;$('who').value=-1;done('Admin masuk.')}
+function logout(){me=0;draft=null;$('who').value=0;render()}
+function swaps(){return S.x.map((q,i)=>row(`<b>${N[q.a]} ⇄ ${N[q.b]}</b><br>${fmt(q.d1)} dan ${fmt(q.d2)}<br><span class="mu">${esc(q.why)} (${ST[q.st]})</span>`,acts('x',q,i,q.b))).reverse()}
+function debts(){return S.d.map((q,i)=>{
+ const s=q.st==-1?'Belum diganti':['Menunggu rekan','Menunggu admin','Selesai'][q.st];
+ const form=q.st==-1&&me==q.from?`<input type="date" id="p${i}" aria-label="Tanggal pengganti"> ${btn(`pay(${i})`,'Ajukan ganti',1)}`:acts('d',q,i,q.to);
+ return row(`<b>${N[q.from]} berutang ke ${N[q.to]}</b><br>${fmt(q.k)}, ${T[q.sh]}. ${s}${q.pay?', diganti '+fmt(q.pay):''}`,form)}).reverse()}
+const V={
+Dashboard(){const t=key(new Date(Date.now()-new Date().getTimezoneOffset()*6e4));
+ const first=new Date(Date.UTC(2027,mon,1)),len=new Date(Date.UTC(2027,mon+1,0)).getUTCDate(),f=key(first);
+ const cur=sel.slice(0,7)==f.slice(0,7)?sel:t.slice(0,7)==f.slice(0,7)?t:f;
+ const ab=['Di','Iy','Qi','De','Ha'],who=(k,v)=>N.map((n,i)=>get(i,k)==v?i:-1).filter(i=>i>=0);
+ const half=v=>`<div class="${v}"><p>${T[v]}</p>${who(cur,v).map(i=>`<b>${N[i]}</b><small>${R[i]}</small>`).join('')||'-'}</div>`;
+ const off=N.map((n,i)=>'PM'.includes(get(i,cur))?'':`${n} (${T[get(i,cur)].toLowerCase()})`).filter(x=>x).join(', ');
+ let c=['Sen','Sel','Rab','Kam','Jum','Sab','Min'].map(d=>`<b>${d}</b>`).join('')+'<i></i>'.repeat((first.getUTCDay()+6)%7);
+ for(let d=0;d<len;d++){const k=add(f,d);
+  const line=v=>`<div>${who(k,v).map(i=>`<span class="${v}">${ab[i]}</span>`).join('')}</div>`;
+  c+=`<button class="${k==cur?'sel':''}" onclick="sel='${k}';render()" aria-label="${fmt(k)}, pagi ${who(k,'P').map(i=>N[i])}, malam ${who(k,'M').map(i=>N[i])}">${d+1}${line('P')}${line('M')}</button>`}
+ return `<h2>${fmt(cur)}</h2><div class="duo">${half('P')}${half('M')}</div><p class="mu">Tidak dinas: ${off}</p><h2>${btn('mon--;render()','‹')} ${first.toLocaleDateString('id-ID',{month:'long',year:'numeric',timeZone:'UTC'})} ${btn('mon++;render()','›')}</h2><p><span class="c P">Pagi</span> <span class="c M">Malam</span> <span class="mu">${N.map((n,i)=>ab[i]+' = '+n).join(', ')}</span></p><div class="cal">${c}</div>`},
+Jadwal(){const first=new Date(Date.UTC(2027,mon,1)),len=new Date(Date.UTC(2027,mon+1,0)).getUTCDate();
+ let r='';for(let d=0;d<len;d++){const k=add(key(first),d);r+=`<tr><td><b>${d+1}</b> ${new Date(k).toLocaleDateString('id-ID',{weekday:'short',timeZone:'UTC'})}</td>${N.map((n,i)=>`<td>${me<0?`<button onclick="cycle(${i},'${k}')" aria-label="Ubah shift ${n} ${k}">${chip(val(i,k))}</button>`:chip(get(i,k))}</td>`).join('')}</tr>`}
+ const sum=N.map((n,i)=>{let p=0,m=0;for(let d=0;d<len;d++){const v=val(i,add(key(first),d));if(v=='P')p++;if(v=='M')m++}return `<td><b>${p}</b> pagi<br><b>${m}</b> malam</td>`}).join('');r+=`<tr><td><b>Total</b></td>${sum}</tr>`;
+ return `<h2>${btn('mon--;draft=null;render()','‹')} ${first.toLocaleDateString('id-ID',{month:'long',year:'numeric',timeZone:'UTC'})} ${btn('mon++;draft=null;render()','›')}</h2><p class="mu">${me<0?'Klik shift untuk mengubahnya.':'Hanya admin yang bisa mengubah jadwal.'}</p>${me<0?`<div class="box form">${btn('roll()',draft?'Acak lagi':'Acak jadwal bulan ini',1)}${draft?btn('apply()','Pakai jadwal ini')+btn('draft=null;render()','Batal')+'<span class="mu">Draf, belum terbit. Memakainya menimpa jadwal bulan ini, termasuk hasil tukar dan ganti dinas.</span>':S.prev?btn('undo()','Kembalikan sebelumnya'):''}</div><br>`:''}<div class="box"><table><tr><th>Tanggal</th>${N.map((n,i)=>`<th>${n}<br><small class="mu">${R[i]}</small></th>`).join('')}</tr>${r}</table></div>`},
+Rekap(){const first=new Date(Date.UTC(2027,mon,1)),len=new Date(Date.UTC(2027,mon+1,0)).getUTCDate(),f=key(first);
+ const r=N.map((n,i)=>{const c={P:0,M:0,L:0,'-':0};for(let d=0;d<len;d++)c[get(i,add(f,d))]++;return `<tr><td><b>${n}</b><br><small class="mu">${R[i]}</small></td><td><b>${c.P+c.M}</b></td><td>${c.P}</td><td>${c.M}</td><td>${c.L}</td><td>${c['-']}</td></tr>`}).join('');
+ return `<h2>${btn('mon--;draft=null;render()','‹')} ${first.toLocaleDateString('id-ID',{month:'long',year:'numeric',timeZone:'UTC'})} ${btn('mon++;draft=null;render()','›')}</h2><div class="box"><table><tr><th>Nama</th><th>Total masuk</th><th>Pagi</th><th>Malam</th><th>Lepas</th><th>Kosong</th></tr>${r}</table></div><p class="mu">Total masuk = pagi + malam. Dihitung dari jadwal yang sudah terbit.</p>`},
+'Tukar dinas'(){return (me<0?'':`<h2>Ajukan tukar</h2><div class="box form"><label>Tanggal saya <input type="date" id="d1"></label><label>Rekan <select id="b">${opt()}</select></label><label>Tanggal rekan <input type="date" id="d2"></label><input id="why" placeholder="Alasan" aria-label="Alasan">${btn('swap()','Kirim permintaan',1)}</div>`)+`<h2>Permintaan</h2>`+list(swaps(),'Belum ada permintaan. Pilih nama perawat di kanan atas untuk mengajukan.')},
+'Utang dinas'(){return (me>=0?'':`<h2>Catat bantuan dinas</h2><div class="box form"><label>Yang dibantu <select id="from">${opt()}</select></label><label>Pengganti <select id="to">${opt()}</select></label><input type="date" id="hd" aria-label="Tanggal">${btn('help()','Catat',1)}</div>`)+`<h2>Daftar utang dan piutang</h2>`+list(debts(),'Belum ada utang dinas. Admin mencatatnya saat ada penggantian.')}};
+function render(){
+ ensure(mon);
+ $('nav').innerHTML=Object.keys(V).map(p=>btn(`page='${p}';render()`,p,p==page)).join('');
+ $('out').innerHTML=me<0?btn('logout()','Keluar'):'';
+ $('nav').hidden=login;
+ $('app').innerHTML=login?`<h2>Login admin</h2><div class="box form"><input id="u" placeholder="Username" aria-label="Username" autocomplete="username"><input id="pw" type="password" placeholder="Password" aria-label="Password" autocomplete="current-password">${S.pw?'':'<input id="new" type="password" placeholder="Password baru (min. 6)" aria-label="Password baru">'}${btn('signin()','Masuk',1)}${btn("login=false;$('who').value=me;render()",'Batal')}</div>`:V[page]()}
+$('who').innerHTML='<option value="-1">Admin</option>'+N.map((n,i)=>`<option value="${i}">${n}</option>`).join('');
+$('who').onchange=e=>{const v=+e.target.value;draft=null;if(v<0){login=true}else{login=false;me=v}render()};
+$('who').value=me;
+render();
+</script></body></html>
